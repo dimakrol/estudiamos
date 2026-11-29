@@ -1,5 +1,5 @@
 /* Service worker: primero la red (para tener siempre la última versión) y, sin conexión, la copia guardada. */
-const CACHE = 'tema4-mates-v1';
+const CACHE = 'tema4-mates-v2';
 const ASSETS = [
   './',
   './index.html',

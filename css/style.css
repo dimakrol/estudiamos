@@ -104,7 +104,7 @@ body.ui-ru .b-ru, .show-ru .b-ru { display: block; }
 .bar span { display: block; height: 100%; background: #ffd43b; border-radius: 99px; transition: width .4s; }
 .ready-last { margin-top: 8px; font-size: 15px; opacity: .9; }
 .ready-last .b-es { display: inline; }
-.hero .hint { margin: 12px 0 0; font-size: 15px; opacity: .9; display: flex; gap: 6px; }
+.hero .hint { margin: 12px 0 0; font-size: 15px; color: #fff; opacity: .95; display: flex; gap: 6px; }
 .hint { color: var(--ink-2); font-size: 15px; display: flex; gap: 6px; align-items: flex-start; }
 
 .sec { font-size: 22px; margin: 24px 0 12px; }
