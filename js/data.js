@@ -500,11 +500,29 @@ const TOPICS = [
   },
 ];
 
+/* Asignaturas y sus temas (unidades) */
+const SUBJECTS = [
+  { id: 'mates', emoji: '📐', color: 'linear-gradient(135deg, #3b5bdb, #7048e8)',
+    title: T('Matemáticas', 'Математика'),
+    units: [{ href: '#/mates4', kicker: T('Unidad 4', 'Раздел 4'), title: T('Las figuras geométricas', 'Геометрические фигуры'),
+      progress: () => readiness() }] },
+  { id: 'castellano', emoji: '📖', color: 'linear-gradient(135deg, #e8590c, #f08c00)',
+    title: T('Castellano', 'Испанский язык'), units: [] },
+  { id: 'valenciano', emoji: '💬', color: 'linear-gradient(135deg, #2b8a3e, #0ca678)',
+    title: T('Valenciano', 'Валенсийский язык'), units: [] },
+];
+
 /* Textos de la interfaz */
 const UI = {
   appTitle: T('Las figuras geométricas', 'Геометрические фигуры'),
   unit: T('Matemáticas · Unidad 4', 'Математика · Раздел 4'),
   temas: T('Temas', 'Темы'),
+  hola: T('¡Hola! ¿Qué estudiamos hoy?', 'Привет! Что сегодня учим?'),
+  eligeAsignatura: T('Elige una asignatura.', 'Выбери предмет.'),
+  eligeTema: T('Elige un tema.', 'Выбери тему.'),
+  asignaturas: T('Asignaturas', 'Предметы'),
+  pronto: T('Próximamente', 'Скоро'),
+  prontoLargo: T('Todavía no hay temas. ¡Muy pronto!', 'Тем пока нет. Скоро появятся!'),
   repaso: T('Repaso', 'Повторение'),
   repasoDesc: T('Preguntas mezcladas de todos los temas. Salen más las que fallaste.', 'Вопросы из всех тем вперемешку. Чаще попадаются те, где были ошибки.'),
   simulacro: T('Simulacro de examen', 'Пробный экзамен'),

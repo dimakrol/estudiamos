@@ -93,7 +93,9 @@ document.addEventListener('click', e => {
 
 /* ================= Navegación ================= */
 const routes = {
-  '': renderHome,
+  '': renderSubjects,
+  asignatura: renderSubject,
+  mates4: renderUnit,
   tema: renderTopic,
   practica: id => Session.start('topic', id),
   repaso: () => Session.start('repaso'),
@@ -106,7 +108,7 @@ function render() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   Session.cur = null;
   if (window.speechSynthesis) speechSynthesis.cancel();
-  (routes[name] || renderHome)(arg);
+  (routes[name] || renderSubjects)(arg);
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', render);
@@ -128,12 +130,62 @@ document.addEventListener('click', e => {
   }
 });
 
-/* ================= Inicio ================= */
-function renderHome() {
+/* ================= Inicio: asignaturas ================= */
+const UNIT_HOME = '#/mates4';
+
+function unitProgress(u) {
+  return u.progress ? u.progress() : null;
+}
+
+function renderSubjects() {
+  const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
+  app().innerHTML = `${topbar(null, null)}
+  <main class="wrap">
+    <section class="hero">
+      <h1>${tr(UI.hola)}</h1>
+      ${tr(UI.eligeAsignatura)}
+      <div class="hint">👆 ${tr(UI.toca)}</div>
+    </section>
+    <h2 class="sec">${tr(UI.asignaturas)}</h2>
+    <div class="subjects">
+      ${SUBJECTS.map(s => `<a class="subject-card" href="#/asignatura/${s.id}" style="--tc:${s.color}">
+        <span class="sc-ic">${s.emoji}</span>
+        <span class="sc-t">${bl(s.title)}</span>
+        <span class="sc-d">${s.units.length ? bl(T(`${s.units.length} ${s.units.length === 1 ? 'tema' : 'temas'}`, `тем: ${s.units.length}`)) : bl(UI.pronto)}</span>
+      </a>`).join('')}
+    </div>
+    ${standalone ? '' : `<div class="install">${tr(UI.instalar)}</div>`}
+  </main>`;
+}
+
+function renderSubject(id) {
+  const s = SUBJECTS.find(x => x.id === id);
+  if (!s) return renderSubjects();
+  app().innerHTML = `${topbar('#/', s.title)}
+  <main class="wrap">
+    <section class="hero" style="background:${s.color}">
+      <div class="kicker" style="font-size:34px;opacity:1">${s.emoji}</div>
+      <h1>${tr(s.title)}</h1>
+      ${tr(UI.eligeTema)}
+    </section>
+    <h2 class="sec">${tr(UI.temas)}</h2>
+    ${s.units.length ? `<div class="units">${s.units.map(u => {
+      const r = unitProgress(u);
+      return `<a class="unit-card" href="${u.href}" style="--tc:${s.color}">
+        <span class="uc-k">${bl(u.kicker)}</span>
+        <span class="uc-t">${bl(u.title)}</span>
+        ${r != null ? `<span class="uc-p"><span class="bar"><span style="width:${r}%"></span></span><b>${r}%</b></span>` : ''}
+      </a>`;
+    }).join('')}</div>` : `<div class="empty">🚧 ${tr(UI.prontoLargo)}</div>`}
+  </main>`;
+}
+
+/* ================= Unidad: temas ================= */
+function renderUnit() {
   const r = readiness();
   const last = Store.data.sims[Store.data.sims.length - 1];
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  app().innerHTML = `${topbar(null, null)}
+  app().innerHTML = `${topbar('#/asignatura/mates', null)}
   <main class="wrap">
     <section class="hero">
       ${tr(UI.unit, 'kicker')}
@@ -199,9 +251,9 @@ function renderBlock(b) {
 
 function renderTopic(id) {
   const t = topicById(id);
-  if (!t) return renderHome();
+  if (!t) return renderUnit();
   const s = Store.topic(t.id);
-  app().innerHTML = `${topbar('#/', null)}
+  app().innerHTML = `${topbar(UNIT_HOME, null)}
   <main class="wrap theory" style="--tc:${t.color}">
     <div class="t-head">
       <div class="t-icon">${t.icon()}</div>
@@ -277,14 +329,14 @@ const Session = {
   cur: null,
 
   start(mode, topicId) {
-    if (mode === 'topic' && !topicById(topicId)) return renderHome();
+    if (mode === 'topic' && !topicById(topicId)) return renderUnit();
     const qs = buildQuestions(mode, topicId);
     this.cur = { mode, topicId, queue: qs.map(q => ({ q, retry: false })), i: 0, total: qs.length, correct: 0,
       trans: 0, transPhrases: new Set(), log: [], done: false };
     this.show();
   },
 
-  backHref() { return this.cur.mode === 'topic' ? `#/tema/${this.cur.topicId}` : '#/'; },
+  backHref() { return this.cur.mode === 'topic' ? `#/tema/${this.cur.topicId}` : UNIT_HOME; },
 
   title() {
     const c = this.cur;
@@ -495,7 +547,7 @@ const Session = {
         <div class="res-actions">
           <a class="btn big primary" href="${again}" onclick="if(location.hash==='${again}'){render();return false;}">↻ ${bl(UI.otraVez)}</a>
           ${c.mode === 'topic' ? `<a class="btn big" href="#/tema/${c.topicId}">📖 ${bl(UI.teoria)}</a>` : ''}
-          <a class="btn big" href="#/">🏠 ${bl(UI.inicio)}</a>
+          <a class="btn big" href="${UNIT_HOME}">🏠 ${bl(UI.temas)}</a>
         </div>
       </div>
     </main>`;
@@ -504,7 +556,7 @@ const Session = {
 
 /* ================= Simulacro: portada ================= */
 function renderSimIntro() {
-  app().innerHTML = `${topbar('#/', UI.simulacro)}
+  app().innerHTML = `${topbar(UNIT_HOME, UI.simulacro)}
   <main class="wrap sim-intro">
     <div class="res-card">
       <div class="big-ic">📝</div>
@@ -521,7 +573,7 @@ function renderProgress() {
   const fmt = d => new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const sims = Store.data.sims.slice().reverse();
   const r = readiness();
-  app().innerHTML = `${topbar('#/', UI.progreso)}
+  app().innerHTML = `${topbar(UNIT_HOME, UI.progreso)}
   <main class="wrap progress-page">
     <div class="ready big"><div class="ready-row">${tr(UI.preparado, 'ready-label')}<b>${r}%</b></div>
       <div class="bar"><span style="width:${r}%"></span></div></div>
