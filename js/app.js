@@ -99,6 +99,7 @@ const routes = {
   tema: renderTopic,
   practica: id => Session.start('topic', id),
   repaso: () => Session.start('repaso'),
+  escribe: () => Session.start('write'),
   simulacro: renderSimIntro,
   examen: () => Session.start('sim'),
   progreso: renderProgress,
@@ -213,6 +214,7 @@ function renderUnit() {
 
     <div class="modes">
       <a class="mode-card repaso" href="#/repaso"><span class="mc-ic">🔁</span><span class="mc-t">${bl(UI.repaso)}</span><span class="mc-d">${bl(UI.repasoDesc)}</span></a>
+      <a class="mode-card write" href="#/escribe"><span class="mc-ic">✍️</span><span class="mc-t">${bl(UI.escribeModo)}</span><span class="mc-d">${bl(UI.escribeModoDesc)}</span></a>
       <a class="mode-card sim" href="#/simulacro"><span class="mc-ic">📝</span><span class="mc-t">${bl(UI.simulacro)}</span><span class="mc-d">${bl(UI.simulacroDesc)}</span></a>
     </div>
     <a class="link-progress" href="#/progreso">📊 ${bl(UI.progreso)}</a>
@@ -296,6 +298,37 @@ function instantiate(src) {
   return q;
 }
 
+/* Modo «Escribe»: las preguntas de elegir se convierten en preguntas para escribir
+   cuando la respuesta correcta es un término corto (no un dibujo, no Sí/No, no una frase). */
+function writeVersion(src) {
+  for (let k = 0; k < (src.gen ? 4 : 1); k++) {
+    const q = instantiate(src);
+    if (q.type === 'number') return q;
+    if (q.type !== 'choice') return null;
+    const o = q.options[q.answer], es = o.es ? o.es.trim() : '';
+    if (!o.fig && q.options.length > 2 && es && es.split(/\s+/).length <= 3 && !/[.…]$/.test(es))
+      return { ...q, type: 'text', answer: es, answerT: o };
+  }
+  return null;
+}
+
+/* Comparación de respuestas escritas: sin mayúsculas, sin artículos, en cualquier orden.
+   Devuelve 'exact', 'casi' (bien, pero con fallos de tildes o de plural) o false. */
+const FILLER = ['el', 'la', 'los', 'las', 'un', 'una', 'recta', 'rectas', 'triangulo'];
+const noTilde = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
+function wordKey(str, loose) {
+  let w = String(str).toLowerCase().normalize('NFC').replace(/[¿?¡!.,;:«»"()]/g, ' ').split(/\s+/).filter(Boolean);
+  const core = w.filter(x => !FILLER.includes(noTilde(x)));
+  w = core.length ? core : w;
+  return (loose ? w.map(x => noTilde(x).replace(/s$/, '')) : w).sort().join(' '); // loose: sin tildes ni plural
+}
+function textMatch(answer, typed) {
+  if (!typed) return false;
+  if (wordKey(answer) === wordKey(typed)) return 'exact';
+  if (wordKey(answer, true) === wordKey(typed, true)) return 'casi';
+  return false;
+}
+
 function interleave(list) { // evita dos preguntas seguidas del mismo tema
   const out = [], rest = list.slice();
   while (rest.length) {
@@ -317,6 +350,16 @@ function buildQuestions(mode, topicId) {
   if (mode === 'repaso') {
     const all = TOPICS.flatMap(sourcesOf);
     return interleave(Rnd.shuffle(weightedSample(all, 10, s => Store.weight(s.id)))).map(instantiate);
+  }
+  if (mode === 'write') {
+    const all = TOPICS.flatMap(sourcesOf);
+    const out = [];
+    for (const src of weightedSample(all, all.length, s => Store.weight(s.id))) {
+      const q = writeVersion(src);
+      if (q) out.push(q);
+      if (out.length >= 10) break;
+    }
+    return interleave(Rnd.shuffle(out));
   }
   // simulacro: 20 preguntas repartidas entre los 6 temas
   const counts = [4, 4, 3, 3, 3, 3];
@@ -341,7 +384,7 @@ const Session = {
   title() {
     const c = this.cur;
     if (c.mode === 'topic') return topicById(c.topicId).title;
-    return c.mode === 'sim' ? UI.simulacro : UI.repaso;
+    return c.mode === 'sim' ? UI.simulacro : c.mode === 'write' ? UI.escribeModo : UI.repaso;
   },
 
   show() {
@@ -382,6 +425,14 @@ const Session = {
       return `<div class="numwrap"><div class="numdisp" id="nd" aria-live="polite"><span class="nd-val" id="ndv"></span><span class="nd-unit">${q.unit || ''}</span></div>
         <div class="keypad">${keys.map(k => `<button class="key" data-k="${k}">${k}</button>`).join('')}</div></div>`;
     }
+    if (q.type === 'text') {
+      return `<div class="txtwrap">
+        <input id="txt" class="txtin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(UI.escribeAqui.es)}">
+        <div class="accents">${['á', 'é', 'í', 'ó', 'ú', 'ñ'].map(ch => `<button class="key acc" data-ch="${ch}">${ch}</button>`).join('')}</div>
+        <button class="btn hint-btn" id="hintBtn">💡 ${bl(UI.pista)}</button>
+        <div class="pista" id="pista" hidden>${esc(q.answer).replace(/\S/g, (ch, i) => (i === 0 || /\s/.test(q.answer[i - 1]) ? ch : '_'))}</div>
+      </div>`;
+    }
     if (q.type === 'sort') {
       return `<p class="sort-hint">${tr(UI.tocaGrupo)}</p><div class="sort">${q.itemOrder.map(ii => {
         const it = q.items[ii];
@@ -418,6 +469,25 @@ const Session = {
         v.textContent = val; c.answer = val === '' ? null : val; go.disabled = val === '' || val.endsWith(',');
       });
     }
+    if (q.type === 'text') {
+      const inp = document.getElementById('txt');
+      const upd = () => { c.answer = inp.value.trim() || null; go.disabled = !c.answer; };
+      inp.oninput = upd;
+      inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!go.disabled) go.click(); } };
+      card.querySelectorAll('.acc').forEach(b => {
+        b.onpointerdown = e => e.preventDefault(); // no quitar el foco del campo
+        b.onclick = () => {
+          if (c.locked) return;
+          const st = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? st;
+          inp.value = inp.value.slice(0, st) + b.dataset.ch + inp.value.slice(en);
+          inp.focus(); inp.setSelectionRange(st + 1, st + 1); upd();
+        };
+      });
+      document.getElementById('hintBtn').onclick = e => {
+        e.currentTarget.style.display = 'none';
+        document.getElementById('pista').hidden = false;
+      };
+    }
     if (q.type === 'sort') {
       c.answer = {};
       card.querySelectorAll('.sitem').forEach(si => si.querySelectorAll('.chip').forEach(ch => ch.onclick = () => {
@@ -437,6 +507,7 @@ const Session = {
     if (q.type === 'choice') return a === q.answer;
     if (q.type === 'number') return Math.abs(parseFloat(String(a).replace(',', '.')) - q.answer) < 1e-9;
     if (q.type === 'sort') return q.answer.every((g, i) => a[i] === g);
+    if (q.type === 'text') return !!textMatch(q.answer, a);
     return false;
   },
 
@@ -444,6 +515,7 @@ const Session = {
     if (a == null) return UI.sinRespuesta;
     if (q.type === 'choice') { const o = q.options[a]; return o.fig ? T('Opción ' + 'ABCD'[q.order.indexOf(a)], 'Вариант ' + 'ABCD'[q.order.indexOf(a)]) : o; }
     if (q.type === 'number') { const s = String(a).replace('.', ',') + (q.unit ? (q.unit === '°' ? '°' : ' ' + q.unit) : ''); return T(s, s); }
+    if (q.type === 'text') return a === q.answer ? q.answerT : T(esc(a), esc(a));
     if (q.type === 'sort') {
       const parts = q.items.map((it, i) => ({ es: `${it.label}: ${q.groups[a[i]] ? q.groups[a[i]].es : '—'}`, ru: `${it.label}: ${q.groups[a[i]] ? q.groups[a[i]].ru : '—'}` }));
       return T(parts.map(p => p.es).join(' · '), parts.map(p => p.ru).join(' · '));
@@ -480,6 +552,11 @@ const Session = {
       });
     }
     if (q.type === 'number') document.getElementById('nd').classList.add(ok ? 'right' : 'wrong');
+    if (q.type === 'text') {
+      const inp = document.getElementById('txt');
+      inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); inp.blur();
+      card.querySelectorAll('.acc, #hintBtn').forEach(b => { b.disabled = true; });
+    }
     if (q.type === 'sort') {
       card.querySelectorAll('.sitem').forEach(si => {
         const ii = +si.dataset.item, good = a[ii] === q.answer[ii];
@@ -487,12 +564,14 @@ const Session = {
         si.querySelectorAll('.chip').forEach(ch => { ch.disabled = true; if (+ch.dataset.g === q.answer[ii]) ch.classList.add('should'); });
       });
     }
-    const correctText = q.type === 'choice' ? this.answerText(q, q.answer) : q.type === 'number' ? this.answerText(q, q.answer) : null;
+    const correctText = q.type === 'sort' ? null : this.answerText(q, q.answer);
+    const casi = q.type === 'text' && textMatch(q.answer, a) === 'casi';
     const fb = document.getElementById('fb');
     fb.hidden = false;
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
     fb.innerHTML = `<div class="fb-title">${ok ? '✅' : '❌'} ${tr(ok ? Rnd.pick([UI.correcto, UI.muyBien]) : UI.incorrecto)}</div>
       ${!ok && correctText ? `<div class="fb-ans">${tr(UI.laRespuesta)} <b>${tr(correctText)}</b></div>` : ''}
+      ${casi ? `<div class="fb-ans">${tr(UI.fijate)} <b>${esc(q.answer)}</b></div>` : ''}
       ${q.explainFig ? `<div class="fb-fig">${q.explainFig}</div>` : ''}
       <div class="fb-exp">${tr(q.explain)}</div>`;
     const go = document.getElementById('go');
@@ -535,7 +614,7 @@ const Session = {
     Store.save();
     const st = starsFor(pct);
     const msg = pct >= 90 ? UI.muyBien : pct >= 60 ? UI.casi : UI.sigue;
-    const again = c.mode === 'topic' ? `#/practica/${c.topicId}` : c.mode === 'sim' ? '#/examen' : '#/repaso';
+    const again = c.mode === 'topic' ? `#/practica/${c.topicId}` : c.mode === 'sim' ? '#/examen' : c.mode === 'write' ? '#/escribe' : '#/repaso';
     app().innerHTML = `${topbar(this.backHref(), this.title())}
     <main class="wrap result">
       <div class="res-card ${st === 3 ? 'party' : ''}">

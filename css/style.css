@@ -141,13 +141,14 @@ body.ui-ru .b-ru, .show-ru .b-ru { display: block; }
 .stars { letter-spacing: 1px; font-size: 20px; color: #dee2e6; }
 .stars .on { color: #fab005; }
 
-.modes { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 18px; }
+.modes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 18px; }
 .mode-card {
   display: flex; flex-direction: column; gap: 4px; padding: 18px; border-radius: var(--radius);
   background: var(--bg-card); box-shadow: var(--shadow); min-height: 132px;
 }
 .mode-card.repaso { border-top: 6px solid #12b886; }
 .mode-card.sim { border-top: 6px solid #f76707; }
+.mode-card.write { border-top: 6px solid #7048e8; }
 .mc-ic { font-size: 30px; }
 .mc-t { font-weight: 800; font-size: 20px; }
 .mc-d { color: var(--ink-2); font-size: 15px; }
@@ -262,6 +263,18 @@ body.ui-ru .link-progress .b-ru { display: inline; margin-left: 6px; }
 }
 .key:active { transform: translateY(2px); box-shadow: 0 1px 0 #dee2e6; background: #e9ecef; }
 
+.txtwrap { display: grid; justify-items: center; gap: 12px; }
+.txtin {
+  width: min(100%, 460px); min-height: 64px; padding: 8px 18px; border: 3px solid var(--line); border-radius: 16px;
+  font: inherit; font-size: 28px; font-weight: 700; text-align: center; background: #fff; color: var(--ink);
+}
+.txtin:focus { outline: none; border-color: #bac8ff; }
+.txtin.right { border-color: var(--ok); background: var(--ok-bg); }
+.txtin.wrong { border-color: var(--bad); background: var(--bad-bg); }
+.accents { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.accents .key { width: 58px; height: 54px; font-size: 26px; }
+.hint-btn { font-size: 16px; }
+.pista { font-size: 26px; font-weight: 700; letter-spacing: 9px; color: var(--ink-2); white-space: pre-wrap; }
 .sort-hint { margin: 0 0 10px; color: var(--ink-2); font-size: 16px; }
 .sort { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
 .sitem { position: relative; border: 2.5px solid var(--line); border-radius: 16px; padding: 8px 10px 10px; background: #fff; }

@@ -574,4 +574,9 @@ const UI = {
   instalar: T('Consejo: en Safari pulsa «Compartir» → «Añadir a pantalla de inicio» para usarla como una app.', 'Совет: в Safari нажми «Поделиться» → «На экран „Домой“», чтобы пользоваться как приложением.'),
   ruBtn: T('Ver traducción', 'Показать перевод'),
   escribe: T('Escribe el número', 'Введи число'),
+  escribeModo: T('Escribe la respuesta', 'Напиши ответ'),
+  escribeModoDesc: T('Sin opciones: escribe tú la respuesta. 10 preguntas de todos los temas.', 'Без вариантов: ответ пишешь сам. 10 вопросов из всех тем.'),
+  escribeAqui: T('Escribe aquí…', 'Пиши здесь…'),
+  pista: T('Pista', 'Подсказка'),
+  fijate: T('¡Bien! Pero fíjate cómo se escribe:', 'Верно! Но посмотри, как это пишется:'),
 };
