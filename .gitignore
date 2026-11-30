@@ -1,3 +1,4 @@
 # Fotos del libro de texto: tienen derechos de autor, no se publican
 photos/
 .DS_Store
+.idea/
