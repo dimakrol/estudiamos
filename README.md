@@ -4,7 +4,7 @@
 
 Главная → выбор предмета (Matemáticas, Castellano, Valenciano) → выбор темы. Сейчас готова одна тема: Matemáticas, Unidad 4 «Las figuras geométricas» (стр. 64–75 учебника). У Castellano и Valenciano тем пока нет.
 
-**Сайт:** https://dimakrol.github.io/tema-4-mates/
+**Сайт:** https://dimakrol.github.io/estudiamos/
 
 ## Что внутри (Matemáticas · Unidad 4)
 
