@@ -1,12 +1,14 @@
 /* Service worker: primero la red (para tener siempre la última versión) y, sin conexión, la copia guardada. */
-const CACHE = 'tema4-mates-v4';
+const CACHE = 'estudiamos-v5';
 const ASSETS = [
   './',
   './index.html',
   './css/style.css',
   './js/svg.js',
   './js/data.js',
+  './js/units/mates4.js',
   './js/generators.js',
+  './js/units/va4.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon.svg',

@@ -3,13 +3,20 @@
 
 /* ================= Almacenamiento ================= */
 const Store = {
-  KEY: 'tema4-mates-v1',
+  KEY: null, // cada unidad guarda su progreso en su propia clave (unit.storeKey)
   data: null,
   blank: () => ({ topics: {}, q: {}, sims: [] }),
-  load() {
-    try { this.data = JSON.parse(localStorage.getItem(this.KEY)) || this.blank(); } catch (e) { this.data = this.blank(); }
-    ['topics', 'q'].forEach(k => { if (!this.data[k]) this.data[k] = {}; });
-    if (!Array.isArray(this.data.sims)) this.data.sims = [];
+  read(key) {
+    let d;
+    try { d = JSON.parse(localStorage.getItem(key)) || this.blank(); } catch (e) { d = this.blank(); }
+    ['topics', 'q'].forEach(k => { if (!d[k]) d[k] = {}; });
+    if (!Array.isArray(d.sims)) d.sims = [];
+    return d;
+  },
+  use(unit) {
+    if (this.KEY === unit.storeKey) return;
+    this.KEY = unit.storeKey;
+    this.data = this.read(this.KEY);
   },
   save() { try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { /* sin almacenamiento */ } },
   reset() { this.data = this.blank(); this.save(); },
@@ -36,7 +43,7 @@ const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(
 /* Frase que se traduce al tocarla. */
 function tr(t, cls = '', speak = false) {
   if (!t || !t.es) return '';
-  const spk = speak ? `<button class="spk" data-say="${esc(t.es)}" aria-label="Escuchar">🔊</button>` : '';
+  const spk = speak && U && U.voice ? `<button class="spk" data-say="${esc(t.es)}" aria-label="Escuchar">🔊</button>` : '';
   return `<div class="tr ${cls}"><div class="es">${t.es}${spk}</div><div class="ru">${t.ru}</div></div>`;
 }
 /* Texto de botón: español + subtítulo ruso (visible con el modo RU). */
@@ -44,10 +51,22 @@ const bl = t => `<span class="b-es">${t.es}</span><span class="b-ru">${t.ru}</sp
 const stars = n => `<span class="stars" aria-label="${n} estrellas">${[0, 1, 2].map(i => `<span class="${i < n ? 'on' : ''}">★</span>`).join('')}</span>`;
 const starsFor = pct => pct >= 90 ? 3 : pct >= 70 ? 2 : pct >= 50 ? 1 : 0;
 const app = () => document.getElementById('app');
-const topicById = id => TOPICS.find(t => t.id === id);
+const topicById = id => U.topics.find(t => t.id === id);
 
-function readiness() {
-  const v = TOPICS.map(t => Store.topic(t.id).best);
+/* Unidad actual (U) y textos de la interfaz en su lengua (UI). */
+let U = null;
+let UI = UI_ES;
+const uiFor = lang => (lang === 'va' ? { ...UI_ES, ...UI_VA } : UI_ES);
+function setUnit(id) {
+  U = UNITS[id] || null;
+  if (U) { Store.use(U); UI = uiFor(U.lang); }
+  return U;
+}
+const uh = (path = '') => `#/unidad/${U.id}${path ? '/' + path : ''}`; // enlace dentro de la unidad actual
+const subjectOf = unit => SUBJECTS.find(s => s.id === unit.subject);
+
+function readiness(unit = U, data = Store.data) {
+  const v = unit.topics.map(t => (data.topics[t.id] || { best: 0 }).best);
   return Math.round(v.reduce((a, b) => a + b, 0) / v.length);
 }
 
@@ -92,10 +111,10 @@ document.addEventListener('click', e => {
 });
 
 /* ================= Navegación ================= */
-const routes = {
-  '': renderSubjects,
-  asignatura: renderSubject,
-  mates4: renderUnit,
+const routes = { '': renderSubjects, asignatura: renderSubject };
+/* Dentro de una unidad: #/unidad/<id>/<ruta>/<arg> */
+const unitRoutes = {
+  '': renderUnit,
   tema: renderTopic,
   practica: id => Session.start('topic', id),
   repaso: () => Session.start('repaso'),
@@ -104,19 +123,24 @@ const routes = {
   examen: () => Session.start('sim'),
   progreso: renderProgress,
 };
+const LEGACY = ['mates4', 'tema', 'practica', 'repaso', 'escribe', 'simulacro', 'examen', 'progreso']; // enlaces antiguos de Matemáticas
 
 function render() {
-  const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  const parts = location.hash.replace(/^#\/?/, '').split('/');
   Session.cur = null;
   if (window.speechSynthesis) speechSynthesis.cancel();
-  (routes[name] || renderSubjects)(arg);
+  let uid = null, sub = '', arg;
+  if (parts[0] === 'unidad') [, uid, sub = '', arg] = parts;
+  else if (LEGACY.includes(parts[0])) { uid = 'mates4'; sub = parts[0] === 'mates4' ? '' : parts[0]; arg = parts[1]; }
+  if (uid && setUnit(uid)) (unitRoutes[sub] || renderUnit)(arg);
+  else { U = null; UI = UI_ES; (routes[parts[0]] || renderSubjects)(parts[1]); }
   window.scrollTo(0, 0);
 }
 window.addEventListener('hashchange', render);
 
 function topbar(back, title) {
   return `<header class="topbar">
-    ${back ? `<a class="tb-back" href="${back}" aria-label="Volver">‹ ${bl(UI.volver)}</a>` : `<span class="tb-logo">△□○</span>`}
+    ${back ? `<a class="tb-back" href="${back}" aria-label="${UI.volver.es}">‹ ${bl(UI.volver)}</a>` : `<span class="tb-logo">△□○</span>`}
     <div class="tb-title">${title ? tr(title) : ''}</div>
     <button class="ru-mode" id="ruMode" aria-pressed="${document.body.classList.contains('ui-ru')}">RU</button>
   </header>`;
@@ -132,11 +156,6 @@ document.addEventListener('click', e => {
 });
 
 /* ================= Inicio: asignaturas ================= */
-const UNIT_HOME = '#/mates4';
-
-function unitProgress(u) {
-  return u.progress ? u.progress() : null;
-}
 
 function renderSubjects() {
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
@@ -162,6 +181,7 @@ function renderSubjects() {
 function renderSubject(id) {
   const s = SUBJECTS.find(x => x.id === id);
   if (!s) return renderSubjects();
+  UI = uiFor(s.lang);
   app().innerHTML = `${topbar('#/', s.title)}
   <main class="wrap">
     <section class="hero" style="background:${s.color}">
@@ -170,12 +190,12 @@ function renderSubject(id) {
       ${tr(UI.eligeTema)}
     </section>
     <h2 class="sec">${tr(UI.temas)}</h2>
-    ${s.units.length ? `<div class="units">${s.units.map(u => {
-      const r = unitProgress(u);
-      return `<a class="unit-card" href="${u.href}" style="--tc:${s.color}">
+    ${s.units.length ? `<div class="units">${s.units.map(uid => {
+      const u = UNITS[uid], r = readiness(u, Store.read(u.storeKey));
+      return `<a class="unit-card" href="#/unidad/${uid}" style="--tc:${s.color}">
         <span class="uc-k">${bl(u.kicker)}</span>
         <span class="uc-t">${bl(u.title)}</span>
-        ${r != null ? `<span class="uc-p"><span class="bar"><span style="width:${r}%"></span></span><b>${r}%</b></span>` : ''}
+        <span class="uc-p"><span class="bar"><span style="width:${r}%"></span></span><b>${r}%</b></span>
       </a>`;
     }).join('')}</div>` : `<div class="empty">🚧 ${tr(UI.prontoLargo)}</div>`}
   </main>`;
@@ -186,11 +206,12 @@ function renderUnit() {
   const r = readiness();
   const last = Store.data.sims[Store.data.sims.length - 1];
   const standalone = window.navigator.standalone || matchMedia('(display-mode: standalone)').matches;
-  app().innerHTML = `${topbar('#/asignatura/mates', null)}
+  const subj = subjectOf(U);
+  app().innerHTML = `${topbar('#/asignatura/' + U.subject, null)}
   <main class="wrap">
-    <section class="hero">
-      ${tr(UI.unit, 'kicker')}
-      <h1>${tr(UI.appTitle)}</h1>
+    <section class="hero" style="background:${subj.color}">
+      ${tr(T(`${subj.title.es} · ${U.kicker.es}`, `${subj.title.ru} · ${U.kicker.ru}`), 'kicker')}
+      <h1>${tr(U.title)}</h1>
       <div class="ready">
         <div class="ready-row">${tr(UI.preparado, 'ready-label')}<b>${r}%</b></div>
         <div class="bar"><span style="width:${r}%"></span></div>
@@ -201,9 +222,9 @@ function renderUnit() {
 
     <h2 class="sec">${tr(UI.temas)}</h2>
     <div class="topics">
-      ${TOPICS.map((t, i) => {
+      ${U.topics.map((t, i) => {
         const s = Store.topic(t.id);
-        return `<a class="topic-card" href="#/tema/${t.id}" style="--tc:${t.color}">
+        return `<a class="topic-card" href="${uh('tema/' + t.id)}" style="--tc:${t.color}">
           <span class="tc-num">${i + 1}</span>
           <span class="tc-icon">${t.icon()}</span>
           <span class="tc-title">${bl(t.title)}</span>
@@ -213,11 +234,11 @@ function renderUnit() {
     </div>
 
     <div class="modes">
-      <a class="mode-card repaso" href="#/repaso"><span class="mc-ic">🔁</span><span class="mc-t">${bl(UI.repaso)}</span><span class="mc-d">${bl(UI.repasoDesc)}</span></a>
-      <a class="mode-card write" href="#/escribe"><span class="mc-ic">✍️</span><span class="mc-t">${bl(UI.escribeModo)}</span><span class="mc-d">${bl(UI.escribeModoDesc)}</span></a>
-      <a class="mode-card sim" href="#/simulacro"><span class="mc-ic">📝</span><span class="mc-t">${bl(UI.simulacro)}</span><span class="mc-d">${bl(UI.simulacroDesc)}</span></a>
+      <a class="mode-card repaso" href="${uh('repaso')}"><span class="mc-ic">🔁</span><span class="mc-t">${bl(UI.repaso)}</span><span class="mc-d">${bl(UI.repasoDesc)}</span></a>
+      <a class="mode-card write" href="${uh('escribe')}"><span class="mc-ic">✍️</span><span class="mc-t">${bl(UI.escribeModo)}</span><span class="mc-d">${bl(UI.escribeModoDesc)}</span></a>
+      <a class="mode-card sim" href="${uh('simulacro')}"><span class="mc-ic">📝</span><span class="mc-t">${bl(UI.simulacro)}</span><span class="mc-d">${bl(UI.simulacroDesc)}</span></a>
     </div>
-    <a class="link-progress" href="#/progreso">📊 ${bl(UI.progreso)}</a>
+    <a class="link-progress" href="${uh('progreso')}">📊 ${bl(UI.progreso)}</a>
     ${standalone ? '' : `<div class="install">${tr(UI.instalar)}</div>`}
   </main>`;
 }
@@ -241,12 +262,14 @@ function renderBlock(b) {
     case 'fig': return `<div class="tfig">${b.fig()}</div>`;
     case 'legend': return legend();
     case 'cards': return `<div class="cards">${b.items.map(c => `
-      <div class="card"><div class="card-fig">${c.fig()}</div>
+      <div class="card">${c.fig ? `<div class="card-fig">${c.fig()}</div>` : ''}
         <div class="card-term">${tr(c.term, 'term', true)}</div>
         <div class="card-def">${tr(c.def)}</div></div>`).join('')}</div>`;
     case 'example': return `<div class="example"><h3>✏️ ${tr(b.title)}</h3>
       <div class="ex-body">${b.fig ? `<div class="ex-fig">${b.fig()}</div>` : ''}
       <ol class="ex-steps">${b.steps.map(s => `<li>${tr(s)}</li>`).join('')}</ol></div></div>`;
+    case 'read': return `<div class="reading">${b.title ? `<div class="rd-h">${tr(b.title)}</div>` : ''}
+      ${b.lines.map(l => `<div class="rd-l">${l.who ? `<span class="rd-who">${l.who}</span>` : ''}${tr(l)}</div>`).join('')}</div>`;
     default: return '';
   }
 }
@@ -255,7 +278,7 @@ function renderTopic(id) {
   const t = topicById(id);
   if (!t) return renderUnit();
   const s = Store.topic(t.id);
-  app().innerHTML = `${topbar(UNIT_HOME, null)}
+  app().innerHTML = `${topbar(uh(), null)}
   <main class="wrap theory" style="--tc:${t.color}">
     <div class="t-head">
       <div class="t-icon">${t.icon()}</div>
@@ -264,7 +287,7 @@ function renderTopic(id) {
     </div>
     <div class="hint">👆 ${tr(UI.toca)}</div>
     ${t.theory.map(renderBlock).join('')}
-    <div class="sticky-cta"><a class="btn big primary" href="#/practica/${t.id}">✍️ ${bl(UI.practicarTema)}</a></div>
+    <div class="sticky-cta"><a class="btn big primary" href="${uh('practica/' + t.id)}">✍️ ${bl(UI.practicarTema)}</a></div>
   </main>`;
 }
 
@@ -295,6 +318,7 @@ function instantiate(src) {
     q.order = q.keep || q.options.length <= 2 ? idx : Rnd.shuffle(idx);
   }
   if (q.type === 'sort') q.itemOrder = Rnd.shuffle(q.items.map((_, i) => i));
+  if (q.type === 'split') Object.assign(q, splitParse(q.word), { answer: splitParse(q.word).breaks });
   return q;
 }
 
@@ -306,7 +330,7 @@ function writeVersion(src) {
     if (q.type === 'number') return q;
     if (q.type !== 'choice') return null;
     const o = q.options[q.answer], es = o.es ? o.es.trim() : '';
-    if (!o.fig && q.options.length > 2 && es && es.split(/\s+/).length <= 3 && !/[.…]$/.test(es))
+    if (q.write !== false && (q.write || (!o.fig && q.options.length > 2 && es && es.split(/\s+/).length <= 3 && !/[.…]$/.test(es))))
       return { ...q, type: 'text', answer: es, answerT: o };
   }
   return null;
@@ -314,11 +338,11 @@ function writeVersion(src) {
 
 /* Comparación de respuestas escritas: sin mayúsculas, sin artículos, en cualquier orden.
    Devuelve 'exact', 'casi' (bien, pero con fallos de tildes o de plural) o false. */
-const FILLER = ['el', 'la', 'los', 'las', 'un', 'una', 'recta', 'rectas', 'triangulo'];
 const noTilde = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
 function wordKey(str, loose) {
-  let w = String(str).toLowerCase().normalize('NFC').replace(/[¿?¡!.,;:«»"()]/g, ' ').split(/\s+/).filter(Boolean);
-  const core = w.filter(x => !FILLER.includes(noTilde(x)));
+  let w = String(str).toLowerCase().normalize('NFC').replace(/[’`´]/g, "'").replace(/'/g, "' ")
+    .replace(/[¿?¡!.,;:«»"()]/g, ' ').split(/\s+/).filter(Boolean);
+  const core = w.filter(x => !(U.filler || []).includes(noTilde(x)));
   w = core.length ? core : w;
   return (loose ? w.map(x => noTilde(x).replace(/s$/, '')) : w).sort().join(' '); // loose: sin tildes ni plural
 }
@@ -327,6 +351,22 @@ function textMatch(answer, typed) {
   if (wordKey(answer) === wordKey(typed)) return 'exact';
   if (wordKey(answer, true) === wordKey(typed, true)) return 'casi';
   return false;
+}
+
+/* Tipo «split» (partición a final de línea). La palabra se escribe con «-» en cada sitio
+   donde se puede partir: 'con-ta-mi-na-ció', 'il·-lu-sió', 'idea' (no se puede partir).
+   Unidades = letras que se muestran juntas («l·» va con su punto); huecos = entre unidad i e i+1. */
+function splitParse(word) {
+  const units = [], breaks = [];
+  for (const ch of word) {
+    if (ch === '-') breaks.push(units.length - 1);
+    else if (ch === '·' && units.length) units[units.length - 1] += ch;
+    else units.push(ch);
+  }
+  return { units, breaks };
+}
+function splitShow(units, gaps) { // palabra con guiones en los huecos indicados
+  return units.map((u, i) => (gaps.includes(i) ? u.replace('·', '') + '-' : u)).join('');
 }
 
 function interleave(list) { // evita dos preguntas seguidas del mismo tema
@@ -348,11 +388,11 @@ function buildQuestions(mode, topicId) {
     return Rnd.shuffle(hand.concat(gens)).map(instantiate);
   }
   if (mode === 'repaso') {
-    const all = TOPICS.flatMap(sourcesOf);
+    const all = U.topics.flatMap(sourcesOf);
     return interleave(Rnd.shuffle(weightedSample(all, 10, s => Store.weight(s.id)))).map(instantiate);
   }
   if (mode === 'write') {
-    const all = TOPICS.flatMap(sourcesOf);
+    const all = U.topics.flatMap(sourcesOf);
     const out = [];
     for (const src of weightedSample(all, all.length, s => Store.weight(s.id))) {
       const q = writeVersion(src);
@@ -361,9 +401,8 @@ function buildQuestions(mode, topicId) {
     }
     return interleave(Rnd.shuffle(out));
   }
-  // simulacro: 20 preguntas repartidas entre los 6 temas
-  const counts = [4, 4, 3, 3, 3, 3];
-  const picked = TOPICS.flatMap((t, i) => Rnd.shuffle(sourcesOf(t)).slice(0, counts[i]));
+  // simulacro: 20 preguntas repartidas entre los temas (unit.simCounts)
+  const picked = U.topics.flatMap((t, i) => Rnd.shuffle(sourcesOf(t)).slice(0, U.simCounts[i]));
   return interleave(Rnd.shuffle(picked)).map(instantiate);
 }
 
@@ -379,7 +418,7 @@ const Session = {
     this.show();
   },
 
-  backHref() { return this.cur.mode === 'topic' ? `#/tema/${this.cur.topicId}` : UNIT_HOME; },
+  backHref() { return this.cur.mode === 'topic' ? uh('tema/' + this.cur.topicId) : uh(); },
 
   title() {
     const c = this.cur;
@@ -428,15 +467,20 @@ const Session = {
     if (q.type === 'text') {
       return `<div class="txtwrap">
         <input id="txt" class="txtin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="go" placeholder="${esc(UI.escribeAqui.es)}">
-        <div class="accents">${['á', 'é', 'í', 'ó', 'ú', 'ñ'].map(ch => `<button class="key acc" data-ch="${ch}">${ch}</button>`).join('')}</div>
+        <div class="accents">${U.accents.map(ch => `<button class="key acc" data-ch="${ch}">${ch}</button>`).join('')}</div>
         <button class="btn hint-btn" id="hintBtn">💡 ${bl(UI.pista)}</button>
         <div class="pista" id="pista" hidden>${esc(q.answer).replace(/\S/g, (ch, i) => (i === 0 || /\s/.test(q.answer[i - 1]) ? ch : '_'))}</div>
       </div>`;
     }
+    if (q.type === 'split') {
+      return `<p class="sort-hint">${tr(UI.tocaPartir)}</p>
+        <div class="split" id="split">${q.units.map((u, i) => `<span class="sl">${esc(u)}</span>${i < q.units.length - 1 ? `<button class="gap" data-g="${i}" aria-label="${i + 1}"><span>-</span></button>` : ''}`).join('')}</div>
+        <div class="split-none"><button class="btn" id="noSplit">🚫 ${bl(UI.noPartir)}</button></div>`;
+    }
     if (q.type === 'sort') {
       return `<p class="sort-hint">${tr(UI.tocaGrupo)}</p><div class="sort">${q.itemOrder.map(ii => {
         const it = q.items[ii];
-        return `<div class="sitem" data-item="${ii}"><div class="s-fig">${it.fig()}</div><div class="s-label">${it.label}</div>
+        return `<div class="sitem ${it.fig ? '' : 'no-fig'}" data-item="${ii}">${it.fig ? `<div class="s-fig">${it.fig()}</div>` : ''}<div class="s-label">${it.label}</div>
           <div class="chips">${q.groups.map((g, gi) => `<button class="chip" data-g="${gi}">${bl(g)}</button>`).join('')}</div></div>`;
       }).join('')}</div>`;
     }
@@ -480,12 +524,32 @@ const Session = {
           if (c.locked) return;
           const st = inp.selectionStart ?? inp.value.length, en = inp.selectionEnd ?? st;
           inp.value = inp.value.slice(0, st) + b.dataset.ch + inp.value.slice(en);
-          inp.focus(); inp.setSelectionRange(st + 1, st + 1); upd();
+          const p = st + b.dataset.ch.length;
+          inp.focus(); inp.setSelectionRange(p, p); upd();
         };
       });
       document.getElementById('hintBtn').onclick = e => {
         e.currentTarget.style.display = 'none';
         document.getElementById('pista').hidden = false;
+      };
+    }
+    if (q.type === 'split') {
+      const gaps = new Set(), none = document.getElementById('noSplit');
+      const upd = () => {
+        c.answer = none.classList.contains('sel') ? [] : gaps.size ? [...gaps].sort((x, y) => x - y) : null;
+        go.disabled = c.answer == null;
+      };
+      card.querySelectorAll('.gap').forEach(b => b.onclick = () => {
+        if (c.locked) return;
+        const g = +b.dataset.g;
+        if (gaps.has(g)) gaps.delete(g); else gaps.add(g);
+        b.classList.toggle('sel', gaps.has(g));
+        none.classList.remove('sel'); upd();
+      });
+      none.onclick = () => {
+        if (c.locked) return;
+        gaps.clear(); card.querySelectorAll('.gap').forEach(x => x.classList.remove('sel'));
+        none.classList.toggle('sel'); upd();
       };
     }
     if (q.type === 'sort') {
@@ -508,14 +572,20 @@ const Session = {
     if (q.type === 'number') return Math.abs(parseFloat(String(a).replace(',', '.')) - q.answer) < 1e-9;
     if (q.type === 'sort') return q.answer.every((g, i) => a[i] === g);
     if (q.type === 'text') return !!textMatch(q.answer, a);
+    if (q.type === 'split') return a.join() === q.answer.join();
     return false;
   },
 
   answerText(q, a) {
     if (a == null) return UI.sinRespuesta;
-    if (q.type === 'choice') { const o = q.options[a]; return o.fig ? T('Opción ' + 'ABCD'[q.order.indexOf(a)], 'Вариант ' + 'ABCD'[q.order.indexOf(a)]) : o; }
+    if (q.type === 'choice') { const o = q.options[a], L = 'ABCD'[q.order.indexOf(a)]; return o.fig ? T(`${UI.opcion.es} ${L}`, `${UI.opcion.ru} ${L}`) : o; }
     if (q.type === 'number') { const s = String(a).replace('.', ',') + (q.unit ? (q.unit === '°' ? '°' : ' ' + q.unit) : ''); return T(s, s); }
     if (q.type === 'text') return a === q.answer ? q.answerT : T(esc(a), esc(a));
+    if (q.type === 'split') {
+      if (!a.length) return UI.noPartir;
+      const w = splitShow(q.units, a);
+      return T(w, w);
+    }
     if (q.type === 'sort') {
       const parts = q.items.map((it, i) => ({ es: `${it.label}: ${q.groups[a[i]] ? q.groups[a[i]].es : '—'}`, ru: `${it.label}: ${q.groups[a[i]] ? q.groups[a[i]].ru : '—'}` }));
       return T(parts.map(p => p.es).join(' · '), parts.map(p => p.ru).join(' · '));
@@ -556,6 +626,18 @@ const Session = {
       const inp = document.getElementById('txt');
       inp.disabled = true; inp.classList.add(ok ? 'right' : 'wrong'); inp.blur();
       card.querySelectorAll('.acc, #hintBtn').forEach(b => { b.disabled = true; });
+    }
+    if (q.type === 'split') {
+      card.querySelectorAll('.gap').forEach(b => {
+        const g = +b.dataset.g, should = q.answer.includes(g), sel = a.includes(g);
+        b.disabled = true;
+        if (sel) b.classList.add(should ? 'right' : 'wrong');
+        else if (should) b.classList.add('missed');
+      });
+      const none = document.getElementById('noSplit');
+      none.disabled = true;
+      if (!q.answer.length) none.classList.add(a.length ? 'missed' : 'right');
+      else if (!a.length) none.classList.add('wrong');
     }
     if (q.type === 'sort') {
       card.querySelectorAll('.sitem').forEach(si => {
@@ -614,7 +696,7 @@ const Session = {
     Store.save();
     const st = starsFor(pct);
     const msg = pct >= 90 ? UI.muyBien : pct >= 60 ? UI.casi : UI.sigue;
-    const again = c.mode === 'topic' ? `#/practica/${c.topicId}` : c.mode === 'sim' ? '#/examen' : c.mode === 'write' ? '#/escribe' : '#/repaso';
+    const again = uh(c.mode === 'topic' ? 'practica/' + c.topicId : c.mode === 'sim' ? 'examen' : c.mode === 'write' ? 'escribe' : 'repaso');
     app().innerHTML = `${topbar(this.backHref(), this.title())}
     <main class="wrap result">
       <div class="res-card ${st === 3 ? 'party' : ''}">
@@ -625,8 +707,8 @@ const Session = {
         ${extra}
         <div class="res-actions">
           <a class="btn big primary" href="${again}" onclick="if(location.hash==='${again}'){render();return false;}">↻ ${bl(UI.otraVez)}</a>
-          ${c.mode === 'topic' ? `<a class="btn big" href="#/tema/${c.topicId}">📖 ${bl(UI.teoria)}</a>` : ''}
-          <a class="btn big" href="${UNIT_HOME}">🏠 ${bl(UI.temas)}</a>
+          ${c.mode === 'topic' ? `<a class="btn big" href="${uh('tema/' + c.topicId)}">📖 ${bl(UI.teoria)}</a>` : ''}
+          <a class="btn big" href="${uh()}">🏠 ${bl(UI.temas)}</a>
         </div>
       </div>
     </main>`;
@@ -635,31 +717,31 @@ const Session = {
 
 /* ================= Simulacro: portada ================= */
 function renderSimIntro() {
-  app().innerHTML = `${topbar(UNIT_HOME, UI.simulacro)}
+  app().innerHTML = `${topbar(uh(), UI.simulacro)}
   <main class="wrap sim-intro">
     <div class="res-card">
       <div class="big-ic">📝</div>
       <h1>${tr(UI.simulacro)}</h1>
       ${tr(UI.simulacroDesc)}
-      ${tr(T('Puedes usar la traducción, pero al final verás cuántas veces la has usado. ¡Intenta usarla poco!', 'Переводом пользоваться можно, но в конце будет видно, сколько раз. Старайся пользоваться им поменьше!'))}
-      <div class="res-actions"><a class="btn big primary" href="#/examen">▶ ${bl(UI.empezar)}</a></div>
+      ${tr(UI.simAviso)}
+      <div class="res-actions"><a class="btn big primary" href="${uh('examen')}">▶ ${bl(UI.empezar)}</a></div>
     </div>
   </main>`;
 }
 
 /* ================= Progreso ================= */
 function renderProgress() {
-  const fmt = d => new Date(d).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const fmt = d => new Date(d).toLocaleDateString(U.lang === 'va' ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const sims = Store.data.sims.slice().reverse();
   const r = readiness();
-  app().innerHTML = `${topbar(UNIT_HOME, UI.progreso)}
+  app().innerHTML = `${topbar(uh(), UI.progreso)}
   <main class="wrap progress-page">
     <div class="ready big"><div class="ready-row">${tr(UI.preparado, 'ready-label')}<b>${r}%</b></div>
       <div class="bar"><span style="width:${r}%"></span></div></div>
     <div class="ptable">
-      ${TOPICS.map(t => {
+      ${U.topics.map(t => {
         const s = Store.topic(t.id);
-        return `<a class="prow" href="#/tema/${t.id}" style="--tc:${t.color}">
+        return `<a class="prow" href="${uh('tema/' + t.id)}" style="--tc:${t.color}">
           <span class="pr-ic">${t.icon()}</span><span class="pr-t">${bl(t.title)}</span>
           <span class="pr-s">${stars(starsFor(s.best))}</span>
           <span class="pr-n"><small>${bl(UI.mejor)}</small> ${s.attempts ? s.best + '%' : '—'}<br><small>${bl(UI.intentos)}</small> ${s.attempts}</span></a>`;
@@ -675,7 +757,6 @@ function renderProgress() {
 }
 
 /* ================= Arranque ================= */
-Store.load();
 Voice.init();
 try { if (localStorage.getItem('tema4-ui-ru')) document.body.classList.add('ui-ru'); } catch (e) { /* nada */ }
 render();
