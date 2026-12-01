@@ -56,7 +56,7 @@ const topicById = id => U.topics.find(t => t.id === id);
 /* Unidad actual (U) y textos de la interfaz en su lengua (UI). */
 let U = null;
 let UI = UI_ES;
-const uiFor = lang => (lang === 'va' ? { ...UI_ES, ...UI_VA } : UI_ES);
+const uiFor = lang => ({ ...UI_ES, ...({ va: UI_VA, en: UI_EN }[lang] || {}) });
 function setUnit(id) {
   U = UNITS[id] || null;
   if (U) { Store.use(U); UI = uiFor(U.lang); }
@@ -289,7 +289,7 @@ function renderTopic(id) {
     <div class="t-head">
       <div class="t-icon">${t.icon()}</div>
       <div><h1>${tr(t.title, '', true)}</h1>
-      <div class="t-meta">${bl(UI.pagina)} ${t.pages} · ${stars(starsFor(s.best))}</div></div>
+      <div class="t-meta">${t.pages ? `${bl(UI.pagina)} ${t.pages} · ` : ''}${stars(starsFor(s.best))}</div></div>
     </div>
     <div class="hint">👆 ${tr(UI.toca)}</div>
     ${t.theory.map(renderBlock).join('')}
@@ -336,8 +336,8 @@ function writeVersion(src) {
     if (q.type === 'number') return q;
     if (q.type !== 'choice') return null;
     const o = q.options[q.answer], es = o.es ? o.es.trim() : '';
-    if (q.write !== false && (q.write || (!o.fig && q.options.length > 2 && es && es.split(/\s+/).length <= 3 && !/[.…]$/.test(es))))
-      return { ...q, type: 'text', answer: es, answerT: o };
+    if (q.write !== false && (q.write || q.listen || (!o.fig && q.options.length > 2 && es && es.split(/\s+/).length <= 3 && !/[.…]$/.test(es))))
+      return { ...q, type: 'text', answer: es, answerT: T(es, o.ru), q: q.writeQ || q.q, figHtml: q.listen ? '' : q.figHtml };
   }
   return null;
 }
@@ -346,11 +346,14 @@ function writeVersion(src) {
    Devuelve 'exact', 'casi' (bien, pero con fallos de tildes o de plural) o false. */
 const noTilde = w => w.normalize('NFD').replace(/[\u0300-\u036f]/g, '').normalize('NFC');
 function wordKey(str, loose) {
-  let w = String(str).toLowerCase().normalize('NFC').replace(/[’`´]/g, "'").replace(/'/g, "' ")
+  let w = String(str).toLowerCase().normalize('NFC').replace(/[’`´]/g, "'");
+  if (loose) w = w.replace(/n't\b/g, 'nt'); // inglés: «dont» por «don't» cuenta como casi
+  w = w.replace(/'/g, "' ")
     .replace(/[¿?¡!.,;:«»"()]/g, ' ').split(/\s+/).filter(Boolean);
   const core = w.filter(x => !(U.filler || []).includes(noTilde(x)));
   w = core.length ? core : w;
-  return (loose ? w.map(x => noTilde(x).replace(/s$/, '')) : w).sort().join(' '); // loose: sin tildes ni plural
+  // loose: sin tildes ni plural (en inglés sin quitar la -s: her / hers, your / yours son respuestas distintas)
+  return (loose ? w.map(x => (U.lang === 'en' ? noTilde(x) : noTilde(x).replace(/s$/, ''))) : w).sort().join(' ');
 }
 function textMatch(answer, typed) {
   if (!typed) return false;
@@ -446,7 +449,8 @@ const Session = {
         <div class="qtop"><span class="qtopic">${bl(t.title)}</span>
           <button class="ru-q" id="ruQ" aria-label="${UI.ruBtn.es}">RU</button></div>
         ${item.retry ? `<div class="retry-note">↻ ${tr(UI.repetida)}</div>` : ''}
-        <div class="qtext">${tr(q.q, '', true)}</div>
+        <div class="qtext">${tr(q.q, '', !q.listen)}</div>
+        ${q.listen ? `<div class="listen"><button class="btn big listen-btn" id="listenBtn" data-say="${esc(q.listen)}">🔊 ${bl(UI.escuchar)}</button></div>` : ''}
         ${q.figHtml ? `<div class="qfig">${q.figHtml}</div>` : ''}
         <div class="qbody">${this.body(q)}</div>
         <div class="feedback" id="fb" hidden></div>
@@ -496,6 +500,10 @@ const Session = {
   bind(q) {
     const card = document.getElementById('qcard'), go = document.getElementById('go');
     const c = this.cur;
+    if (q.listen) { // «Listen and choose / write»: se oye al empezar y cada vez que se toca el botón
+      document.getElementById('listenBtn').onclick = () => Voice.say(q.listen);
+      Voice.say(q.listen);
+    }
     document.getElementById('ruQ').onclick = () => {
       card.classList.toggle('show-ru');
       if (card.classList.contains('show-ru')) noteTranslation(q.q.es);
@@ -584,7 +592,7 @@ const Session = {
 
   answerText(q, a) {
     if (a == null) return UI.sinRespuesta;
-    if (q.type === 'choice') { const o = q.options[a], L = 'ABCD'[q.order.indexOf(a)]; return o.fig ? T(`${UI.opcion.es} ${L}`, `${UI.opcion.ru} ${L}`) : o; }
+    if (q.type === 'choice') { const o = q.options[a], L = 'ABCD'[q.order.indexOf(a)]; return o.fig && !o.es ? T(`${UI.opcion.es} ${L}`, `${UI.opcion.ru} ${L}`) : o; }
     if (q.type === 'number') { const s = String(a).replace('.', ',') + (q.unit ? (q.unit === '°' ? '°' : ' ' + q.unit) : ''); return T(s, s); }
     if (q.type === 'text') return a === q.answer ? q.answerT : T(esc(a), esc(a));
     if (q.type === 'split') {
@@ -737,7 +745,7 @@ function renderSimIntro() {
 
 /* ================= Progreso ================= */
 function renderProgress() {
-  const fmt = d => new Date(d).toLocaleDateString(U.lang === 'va' ? 'ca-ES' : 'es-ES', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const fmt = d => new Date(d).toLocaleDateString(({ va: 'ca-ES', en: 'en-GB' }[U.lang] || 'es-ES'), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
   const sims = Store.data.sims.slice().reverse();
   const r = readiness();
   app().innerHTML = `${topbar(uh(), UI.progreso)}

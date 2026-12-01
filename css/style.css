@@ -437,3 +437,16 @@ svg.fig { display: block; margin: 0 auto; overflow: visible; }
 }
 .reading .rd-l { display: flex; gap: 4px; align-items: baseline; }
 .emoji-ic { font-size: 44px; line-height: 1; display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; }
+
+/* Inglés: escuchar y dibujos de dueños */
+.listen { display: flex; justify-content: center; margin: 4px 0 16px; }
+.listen-btn { flex-direction: row; gap: 10px; font-size: 24px; padding: 16px 34px; background: var(--ru-bg); border: 2px solid var(--tc); }
+.listen-btn .b-ru { font-size: 14px; }
+.own { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
+.own-c { display: flex; flex-direction: column; align-items: center; background: var(--bg-card); border-radius: 14px; padding: 8px 10px; box-shadow: var(--shadow); min-width: 120px; }
+.own-e { font-size: 40px; line-height: 1.1; }
+.own-n { font-weight: 700; font-size: 15px; text-align: center; max-width: 140px; }
+.own-f svg { width: 90px; height: 72px; }
+.qfig .emoji-ic { font-size: 90px; }
+.opt-fig .emoji-ic { font-size: 64px; height: 100px; }
+.card-fig .emoji-ic { font-size: 64px; height: 90px; }
