@@ -503,7 +503,7 @@ UNITS.mates4 = {
   kicker: T('Unidad 4', 'Раздел 4'),
   title: T('Las figuras geométricas', 'Геометрические фигуры'),
   logo: '△□○',
-  voice: true,
+  voice: 'es-ES',
   accents: ['á', 'é', 'í', 'ó', 'ú', 'ñ'],
   filler: ['el', 'la', 'los', 'las', 'un', 'una', 'recta', 'rectas', 'triangulo'],
   simCounts: [4, 4, 3, 3, 3, 3],

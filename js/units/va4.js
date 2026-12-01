@@ -588,7 +588,7 @@ UNITS.va4 = {
   storeKey: 'va4-v1',
   kicker: T('Unitat 4', 'Раздел 4'),
   title: T('El problema del fem', 'Проблема мусора'),
-  voice: false, // sin voz: no hay voz valenciana fiable
+  voice: 'ca-ES', // voz catalana (no hay voz valenciana)
   accents: ['à', 'è', 'é', 'í', 'ï', 'ò', 'ó', 'ú', 'ü', 'ç', 'l·l', '’'],
   filler: ['el', 'la', 'els', 'les', "l'", 'un', 'una', 'lo'],
   simCounts: [4, 4, 5, 3, 4],

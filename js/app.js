@@ -72,22 +72,28 @@ function readiness(unit = U, data = Store.data) {
 
 /* ================= Voz ================= */
 const Voice = {
-  voice: null,
+  all: [],
   init() {
     if (!('speechSynthesis' in window)) return;
-    const pick = () => {
-      const vs = speechSynthesis.getVoices();
-      this.voice = vs.find(v => v.lang === 'es-ES') || vs.find(v => v.lang && v.lang.startsWith('es')) || null;
-    };
-    pick();
-    speechSynthesis.onvoiceschanged = pick;
+    const load = () => { this.all = speechSynthesis.getVoices(); };
+    load();
+    speechSynthesis.onvoiceschanged = load;
+  },
+  /* lang: 'es-ES' o 'ca-ES' (U.voice). Primero la voz exacta, después cualquiera del idioma. */
+  pick(lang) {
+    const base = lang.slice(0, 2), norm = l => (l || '').replace('_', '-');
+    return this.all.find(v => norm(v.lang) === lang) || this.all.find(v => norm(v.lang).startsWith(base)) || null;
   },
   say(text) {
-    if (!('speechSynthesis' in window)) return;
+    if (!('speechSynthesis' in window) || !U || !U.voice) return;
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text.replace(/×/g, ' por ').replace(/ : /g, ' entre ').replace(/→/g, ', '));
-    u.lang = 'es-ES'; u.rate = 0.9;
-    if (this.voice) u.voice = this.voice;
+    const lang = U.voice;
+    let t = text.replace(/_{2,}/g, ', ').replace(/→/g, ', ');
+    if (lang.startsWith('es')) t = t.replace(/×/g, ' por ').replace(/ : /g, ' entre ');
+    const u = new SpeechSynthesisUtterance(t);
+    u.lang = lang; u.rate = 0.9;
+    const v = this.pick(lang);
+    if (v) u.voice = v;
     speechSynthesis.speak(u);
   },
 };
@@ -269,7 +275,7 @@ function renderBlock(b) {
       <div class="ex-body">${b.fig ? `<div class="ex-fig">${b.fig()}</div>` : ''}
       <ol class="ex-steps">${b.steps.map(s => `<li>${tr(s)}</li>`).join('')}</ol></div></div>`;
     case 'read': return `<div class="reading">${b.title ? `<div class="rd-h">${tr(b.title)}</div>` : ''}
-      ${b.lines.map(l => `<div class="rd-l">${l.who ? `<span class="rd-who">${l.who}</span>` : ''}${tr(l)}</div>`).join('')}</div>`;
+      ${b.lines.map(l => `<div class="rd-l">${l.who ? `<span class="rd-who">${l.who}</span>` : ''}${tr(l, '', true)}</div>`).join('')}</div>`;
     default: return '';
   }
 }

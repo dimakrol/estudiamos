@@ -1,5 +1,5 @@
 /* Service worker: primero la red (para tener siempre la última versión) y, sin conexión, la copia guardada. */
-const CACHE = 'estudiamos-v5';
+const CACHE = 'estudiamos-v6';
 const ASSETS = [
   './',
   './index.html',
