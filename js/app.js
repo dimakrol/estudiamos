@@ -318,6 +318,7 @@ function sourcesOf(topic) {
 function instantiate(src) {
   const base = src.gen ? GEN[src.gen]() : src.q;
   const q = { ...base, id: src.id, topic: src.topic };
+  if (base.strictAccents || (topicById(src.topic) || {}).strictAccents) q.strict = true; // Escribe: tildes exactas
   q.figHtml = typeof base.fig === 'function' ? base.fig() : base.fig || '';
   if (q.type === 'choice') {
     const idx = q.options.map((_, i) => i);
@@ -355,10 +356,10 @@ function wordKey(str, loose) {
   // loose: sin tildes ni plural (en inglés sin quitar la -s: her / hers, your / yours son respuestas distintas)
   return (loose ? w.map(x => (U.lang === 'en' ? noTilde(x) : noTilde(x).replace(/s$/, ''))) : w).sort().join(' ');
 }
-function textMatch(answer, typed) {
+function textMatch(answer, typed, strict) { // strict: sin «casi» (una tilde de más o de menos es un error)
   if (!typed) return false;
   if (wordKey(answer) === wordKey(typed)) return 'exact';
-  if (wordKey(answer, true) === wordKey(typed, true)) return 'casi';
+  if (!strict && wordKey(answer, true) === wordKey(typed, true)) return 'casi';
   return false;
 }
 
@@ -585,7 +586,7 @@ const Session = {
     if (q.type === 'choice') return a === q.answer;
     if (q.type === 'number') return Math.abs(parseFloat(String(a).replace(',', '.')) - q.answer) < 1e-9;
     if (q.type === 'sort') return q.answer.every((g, i) => a[i] === g);
-    if (q.type === 'text') return !!textMatch(q.answer, a);
+    if (q.type === 'text') return !!textMatch(q.answer, a, q.strict);
     if (q.type === 'split') return a.join() === q.answer.join();
     return false;
   },
@@ -661,13 +662,15 @@ const Session = {
       });
     }
     const correctText = q.type === 'sort' ? null : this.answerText(q, q.answer);
-    const casi = q.type === 'text' && textMatch(q.answer, a) === 'casi';
+    const casi = q.type === 'text' && textMatch(q.answer, a, q.strict) === 'casi';
+    const tilde = q.type === 'text' && q.strict && !ok && textMatch(q.answer, a) === 'casi';
     const fb = document.getElementById('fb');
     fb.hidden = false;
     fb.className = 'feedback ' + (ok ? 'ok' : 'bad');
     fb.innerHTML = `<div class="fb-title">${ok ? '✅' : '❌'} ${tr(ok ? Rnd.pick([UI.correcto, UI.muyBien]) : UI.incorrecto)}</div>
       ${!ok && correctText ? `<div class="fb-ans">${tr(UI.laRespuesta)} <b>${tr(correctText)}</b></div>` : ''}
       ${casi ? `<div class="fb-ans">${tr(UI.fijate)} <b>${esc(q.answer)}</b></div>` : ''}
+      ${tilde ? `<div class="fb-ans">${tr(UI.ojoTilde)}</div>` : ''}
       ${q.explainFig ? `<div class="fb-fig">${q.explainFig}</div>` : ''}
       <div class="fb-exp">${tr(q.explain)}</div>`;
     const go = document.getElementById('go');
