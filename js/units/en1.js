@@ -224,8 +224,8 @@ Object.assign(GEN, {
   enPossPron() { // It’s my tablet. → It’s mine.
     const [subj, adj, pron, ru] = Rnd.pick(EN_POSS);
     const [g] = Rnd.pick(EN_GADGETS.filter(x => !EN_PLURAL.includes(x[0])));
-    const wrong = Rnd.shuffle(EN_POSS.filter(p => p[2] !== pron).map(p => p[2])).slice(0, 2);
-    const opts = [pron, adj, ...wrong];
+    const opts = adj === pron ? [pron] : [pron, adj]; // he: his = his, sin opciones repetidas
+    opts.push(...Rnd.shuffle(EN_POSS.map(p => p[2]).filter(p => !opts.includes(p))).slice(0, 4 - opts.length));
     return {
       type: 'choice',
       q: T(`It’s ${adj} ${g}. → It’s ___.`, `Это ${ru} вещь (${g}). → Она ___.`),
