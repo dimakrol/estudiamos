@@ -6,7 +6,7 @@
 - Matemáticas, Unidad 4 «Las figuras geométricas» (стр. 64–75 учебника);
 - Valencià, Unitat 4 «El problema del fem» (стр. 56–71): паронимы, перенос слов, личные местоимения, интервью, лексика о загрязнении. Интерфейс на валенсийском, озвучка каталанским голосом iPad (Montse).
 - English, Unit 1 «Gadgets and good habits»: гаджеты, действия (download, upload…), possessives (whose, my/mine, ’s), have to / don’t have to, полезные привычки. Интерфейс на английском, американский голос (en-US), задания на слух «Listen and choose» и «Listen and write». Иконки нарисованы в SVG.
-- Castellano, Unidad 4 «Mundo animal» (стр. 60–75): текст «La trufa canina» дословно с озвучкой, информационный текст и факты/мнения, ударение в зиянии (hiatos), именная группа (sintagma nominal). Испанский голос (es-ES), задания на слух, деление на слоги. В теме hiatos режим Escribe строгий: пропущенная или лишняя тильда — ошибка. «Repasa lo que sabes» пока не сделано.
+- Castellano, Unidad 4 «Mundo animal» (стр. 60–75): текст «La trufa canina» дословно с озвучкой, информационный текст и факты/мнения, ударение в зиянии (hiatos), именная группа (sintagma nominal). Испанский голос (es-ES), задания на слух, деление на слоги. В теме hiatos режим Escribe строгий: пропущенная или лишняя тильда — ошибка. «Repasa lo que sabes» пока не сделано. К текстам и заданиям добавлены фото (Wikimedia Commons, свободные лицензии, авторы в `img/cas4/CREDITOS.md`) и цветные схемы: слоги, части именной группы, порядок сказки.
 
 Планы юнитов лежат в `planes/`.
 
@@ -31,7 +31,8 @@
 | `js/data.js` | Предметы (`SUBJECTS`), реестр юнитов `UNITS`, тексты интерфейса `UI_ES` / `UI_VA` / `UI_EN` |
 | `js/units/*.js` | Юниты: теория, задания, свои генераторы (`mates4.js`, `va4.js`, `en1.js`, `cas4.js`) |
 | `js/generators.js` | Генераторы случайных вариантов заданий по математике |
-| `js/svg.js` | Все рисунки (SVG строится в коде) |
+| `js/svg.js` | Рисунки к математике (SVG строится в коде) |
+| `img/cas4/` | Фото к Castellano (с авторами в `CREDITOS.md`) |
 | `js/app.js` | Навигация, сессии, проверка ответов, прогресс |
 | `sw.js` | Работа без сети (сначала сеть, потом кэш) |
 

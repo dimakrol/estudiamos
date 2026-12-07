@@ -61,7 +61,7 @@ UNITS.va4 = {
 Неизвестный `t` молча не рисуется — `check.js` ловит это как ошибку.
 
 ## Рисунки: `Fig` (js/svg.js)
-Всё рисуется кодом, внешних картинок нет. Рисунок в данных — всегда **функция** (`fig: () => Fig.…`), вызывается при рендере.
+Рисунки строятся кодом (SVG/HTML). Исключение — фото в `img/<юнит>/` (пока только cas4). Рисунок в данных — **функция** (`fig: () => Fig.…`), она вызывается при рендере.
 - `Fig.svg(inner, w=260, h=200, cls)` — обёртка `<svg class="fig">`.
 - Многоугольники: `polygon(pts, opts)` (`opts`: `angles`, `right`, `ticks`, `pad`…), `regular(n, start)`, `rotatePts`.
 - Треугольники: `triAngles(A, B, opts)`, `triSides(c, a, b, opts)`, `triAnglesPts`, `triSidesPts`.
@@ -69,6 +69,14 @@ UNITS.va4 = {
 - Окружность: `circleElement(kind)`, `circleLabeled(kind, text)`, `circleAllElements()`, `lineCircle(rel)`, `twoCirclesLine()`, `squareInscribed(side)`.
 - Клетки, симметрия, перенос: `grid(o)`, `withAxes(kind)`, `plain(kind)`, `letter(ch)`.
 Подробности параметров — в самом `js/svg.js`. Для языковых юнитов обычно хватает эмодзи; en1 рисует иконки гаджетов в своём `EI` (SVG).
+
+### Фото (cas4)
+- Фото берутся только со свободной лицензией (Wikimedia Commons: CC0, PD, CC BY, CC BY-SA). Фото из учебника не берём.
+- Фото уменьшаются до 640 px по длинной стороне, JPEG ~60 % (`sips -s format jpeg -s formatOptions 58 -Z 640`), ~70–100 КБ.
+- Файл кладётся в `img/<юнит>/`. Автор и лицензия записываются в `img/<юнит>/CREDITOS.md` и в подпись под фото («Foto: автор, лицензия · Wikimedia Commons»).
+- Каждое фото добавляется в `ASSETS` в `sw.js`, чтобы работало без сети. `check.js` проверяет, что каждый `<img src>` существует и есть в `ASSETS`.
+- В cas4: `casPhoto('ключ', …)` → `fig` (несколько фото в ряд), подписи — `T()` в `CAS_PHOTO`.
+- Схемы-HTML в cas4: `casSylFig` (слоги в клетках), `casSNFig` (части sintagma nominal цветом), `casStepsFig` (шаги с эмодзи). Их же можно отдавать в `explainFig` (рисунок в разборе ответа).
 
 ## Тексты интерфейса: `UI_ES`, `UI_VA`, `UI_EN` (js/data.js)
 Ключ → `T()`. Базовый словарь — `UI_ES`; в `UI_VA`/`UI_EN` только переведённые ключи, недостающие берутся из ES. Новый ключ интерфейса добавляй в `UI_ES` и, если нужно, в остальные. В коде — `UI.<ключ>`. Для `lang: 'es'` отдельного словаря нет.

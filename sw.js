@@ -1,5 +1,5 @@
 /* Service worker: primero la red (para tener siempre la última versión) y, sin conexión, la copia guardada. */
-const CACHE = 'estudiamos-v9';
+const CACHE = 'estudiamos-v10';
 const ASSETS = [
   './',
   './index.html',
@@ -17,6 +17,18 @@ const ASSETS = [
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',
+  './img/cas4/olfatear.jpg',
+  './img/cas4/policia.jpg',
+  './img/cas4/rescate.jpg',
+  './img/cas4/nariz.jpg',
+  './img/cas4/trufa-hongo.jpg',
+  './img/cas4/galgo.jpg',
+  './img/cas4/carlino.jpg',
+  './img/cas4/ballena.jpg',
+  './img/cas4/donana.jpg',
+  './img/cas4/eloisa.jpg',
+  './img/cas4/ardilla.jpg',
+  './img/cas4/chihuahua.jpg',
 ];
 
 self.addEventListener('install', e => {

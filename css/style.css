@@ -450,3 +450,40 @@ svg.fig { display: block; margin: 0 auto; overflow: visible; }
 .qfig .emoji-ic { font-size: 90px; }
 .opt-fig .emoji-ic { font-size: 64px; height: 100px; }
 .card-fig .emoji-ic { font-size: 64px; height: 90px; }
+
+/* ---------- Fotos y esquemas de los temas (cas4) ---------- */
+.photos { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; width: 100%; }
+.photo { margin: 0; flex: 1 1 240px; max-width: 560px; }
+.photo img { display: block; width: 100%; height: auto; max-height: 340px; object-fit: cover; border-radius: 12px; background: var(--line); }
+.photo figcaption { margin-top: 6px; font-size: 17px; text-align: center; }
+.photo small { display: block; margin-top: 2px; font-size: 11px; color: var(--ink-2); opacity: .8; }
+.qfig .photos { max-width: 620px; }
+.qfig .photo img { max-height: 240px; }
+.rv-fig .photo img { max-height: 150px; }
+.rv-fig .photo figcaption, .rv-fig .syl-tag { display: none; }
+
+.syl-fig { display: flex; flex-direction: column; gap: 10px; align-items: center; }
+.syl-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px 14px; }
+.syl-tag { font-weight: 800; color: var(--tc); min-width: 170px; text-align: right; }
+.syl-ws { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.syl-w { display: inline-flex; gap: 3px; }
+.syl { padding: 6px 9px; border: 2px solid var(--line); border-radius: 10px; background: var(--bg); font-size: 24px; font-weight: 700; }
+.syl b { color: var(--hl); }
+
+.sn-fig { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.sn-p { display: flex; flex-direction: column; align-items: center; padding: 8px 12px; border-radius: 12px; border: 2px solid; }
+.sn-w { font-size: 24px; font-weight: 800; }
+.sn-r { font-size: 14px; margin-top: 2px; }
+.sn-d { border-color: #1c7ed6; background: #e7f5ff; }
+.sn-n { border-color: #e8590c; background: #fff4e6; }
+.sn-c { border-color: #2f9e44; background: #ebfbee; }
+
+.steps-fig { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 8px; }
+.steps-fig .st { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 10px; min-width: 120px; border-radius: 12px; background: var(--bg); font-weight: 700; }
+.st-e { font-size: 40px; line-height: 1; }
+.st-arr { font-size: 26px; color: var(--ink-2); }
+
+.info-fig { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
+.info { flex: 1 1 220px; max-width: 360px; padding: 12px; border-radius: 12px; background: var(--fill-1); }
+.info-n { font-size: 34px; font-weight: 900; margin-bottom: 4px; }
+.cav-fig svg { width: 100%; max-width: 420px; height: auto; max-height: 280px; }

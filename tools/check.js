@@ -56,10 +56,18 @@ const { SUBJECTS, UNITS, GEN, UI } = D;
 
 /* ---------- utilidades ---------- */
 const isT = t => t && typeof t === 'object' && typeof t.es === 'string' && t.es.trim() !== '' && typeof t.ru === 'string' && t.ru.trim() !== '';
+/* Imágenes (<img src>) dentro de un HTML: el fichero existe y está en ASSETS (sin red). */
+const checkImgs = (where, html) => {
+  for (const [, src] of String(html).matchAll(/<img[^>]*\ssrc="([^"]+)"/g)) {
+    if (!fs.existsSync(path.join(ROOT, src))) err(where, `no existe la imagen ${src}`);
+    else if (!assets.includes(src)) err(where, `la imagen ${src} no está en ASSETS de sw.js`);
+  }
+};
 const callFig = (where, f) => {
-  if (f == null || typeof f === 'string') return;
+  if (f == null) return;
+  if (typeof f === 'string') return checkImgs(where, f);
   if (typeof f !== 'function') return err(where, 'fig/icon debe ser función o string');
-  try { const out = f(); if (typeof out !== 'string' || !out) err(where, 'fig/icon no devuelve HTML'); } catch (e) { err(where, `fig/icon lanza: ${e.message}`); }
+  try { const out = f(); if (typeof out !== 'string' || !out) err(where, 'fig/icon no devuelve HTML'); else checkImgs(where, out); } catch (e) { err(where, `fig/icon lanza: ${e.message}`); }
 };
 /* Recorre un objeto: todo lo que tiene «es» o «ru» debe ser un T() completo. */
 function walkT(where, v, lang, seen = new Set()) {
@@ -80,6 +88,7 @@ function checkQuestion(where, q, lang, fromGen) {
   if (q.explain === undefined) warn(where, 'sin explain');
   else if (!isT(q.explain)) err(where, 'explain debe ser T(texto, ru)');
   callFig(where + '.fig', q.fig);
+  if (q.explainFig != null) { if (typeof q.explainFig !== 'string') err(where, 'explainFig debe ser string HTML'); else checkImgs(where + '.explainFig', q.explainFig); }
   if (q.type === 'choice') {
     if (!Array.isArray(q.options) || q.options.length < 2) return err(where, 'choice: options necesita ≥2 elementos');
     if (q.options.length > 4) err(where, 'choice: más de 4 opciones (letras A–D)');
