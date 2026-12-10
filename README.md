@@ -2,11 +2,12 @@
 
 Сайт для подготовки к школьным экзаменам (испанская школа). Рассчитан на iPad.
 
-Главная → выбор предмета (Matemáticas, Castellano, Valencià, English) → выбор юнита. Готово:
+Главная → выбор предмета (Matemáticas, Castellano, Valencià, English, Science) → выбор юнита. Готово:
 - Matemáticas, Unidad 4 «Las figuras geométricas» (стр. 64–75 учебника);
 - Valencià, Unitat 4 «El problema del fem» (стр. 56–71): паронимы, перенос слов, личные местоимения, интервью, лексика о загрязнении. Интерфейс на валенсийском, озвучка каталанским голосом iPad (Montse).
 - English, Unit 1 «Gadgets and good habits»: гаджеты, действия (download, upload…), possessives (whose, my/mine, ’s), have to / don’t have to, полезные привычки. Интерфейс на английском, американский голос (en-US), задания на слух «Listen and choose» и «Listen and write». Иконки нарисованы в SVG.
 - Castellano, Unidad 4 «Mundo animal» (стр. 60–75): текст «La trufa canina» дословно с озвучкой, информационный текст и факты/мнения, ударение в зиянии (hiatos), именная группа (sintagma nominal). Испанский голос (es-ES), задания на слух, деление на слоги. В теме hiatos режим Escribe строгий: пропущенная или лишняя тильда — ошибка. «Repasa lo que sabes» пока не сделано. К текстам и заданиям добавлены фото (Wikimedia Commons, свободные лицензии, авторы в `img/cas4/CREDITOS.md`) и цветные схемы: слоги, части именной группы, порядок сказки.
+- Science, Unit 3 «We protect our bones and muscles» (стр. 46–55), подготовка к тесту: кости и суставы (cartilage, ligament, локоть A/B/C), названия костей на скелете, мышцы (tendon, 4 формы), названия мышц спереди/сзади, бицепс/трицепс, произвольные действия и рефлексы, травмы и полезные привычки. Британский голос (en-GB); скелет и мышцы нарисованы в SVG — «What’s this bone?», «Listen and choose», в Escribe названия пишутся по-английски.
 
 Планы юнитов лежат в `planes/`.
 
@@ -29,7 +30,7 @@
 | Файл | Что там |
 |---|---|
 | `js/data.js` | Предметы (`SUBJECTS`), реестр юнитов `UNITS`, тексты интерфейса `UI_ES` / `UI_VA` / `UI_EN` |
-| `js/units/*.js` | Юниты: теория, задания, свои генераторы (`mates4.js`, `va4.js`, `en1.js`, `cas4.js`) |
+| `js/units/*.js` | Юниты: теория, задания, свои генераторы (`mates4.js`, `va4.js`, `en1.js`, `cas4.js`, `sci3.js`) |
 | `js/generators.js` | Генераторы случайных вариантов заданий по математике |
 | `js/svg.js` | Рисунки к математике (SVG строится в коде) |
 | `img/cas4/` | Фото к Castellano (с авторами в `CREDITOS.md`) |

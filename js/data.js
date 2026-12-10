@@ -18,6 +18,8 @@ const SUBJECTS = [
     title: T('Valencià', 'Валенсийский язык'), lang: 'va', units: ['va4'] },
   { id: 'english', emoji: '🗣️', color: 'linear-gradient(135deg, #862e9c, #ae3ec9)',
     title: T('English', 'Английский язык'), lang: 'en', units: ['en1'] },
+  { id: 'science', emoji: '🔬', color: 'linear-gradient(135deg, #0b7285, #15aabf)',
+    title: T('Science', 'Естествознание'), lang: 'en', units: ['sci3'] },
 ];
 
 /* Textos de la interfaz */

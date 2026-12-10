@@ -487,3 +487,12 @@ svg.fig { display: block; margin: 0 auto; overflow: visible; }
 .info { flex: 1 1 220px; max-width: 360px; padding: 12px; border-radius: 12px; background: var(--fill-1); }
 .info-n { font-size: 34px; font-weight: 900; margin-bottom: 4px; }
 .cav-fig svg { width: 100%; max-width: 420px; height: auto; max-height: 280px; }
+
+/* Science (sci3): esqueleto y músculos */
+.qfig svg.sci-tall { max-width: 300px; max-height: 420px; }
+.qfig svg.sci-wide { max-width: 480px; }
+.opt-fig svg.sci-tall { max-height: 230px; }
+.card-fig svg.sci-tall { height: 170px; }
+.tfig svg.sci-all { width: 100%; max-width: 620px; max-height: 720px; }
+.tfig svg.sci-wide { width: 100%; max-width: 560px; }
+.ex-fig svg.sci-wide { max-height: 200px; }

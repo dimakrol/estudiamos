@@ -8,7 +8,7 @@
 | `js/data.js` | `T()`, `UNITS = {}` (реестр), `SUBJECTS`, словари `UI_ES`, `UI_VA`, `UI_EN`. |
 | `js/units/mates4.js` | Юнит Matemáticas 4. Генераторы в `js/generators.js`. |
 | `js/generators.js` | `Rnd` (случайность), `Cells` (фигуры на клетках), `GEN` (генераторы математики). |
-| `js/units/va4.js`, `en1.js`, `cas4.js` | Остальные юниты; свои генераторы добавляют через `Object.assign(GEN, {...})`. |
+| `js/units/va4.js`, `en1.js`, `cas4.js`, `sci3.js` | Остальные юниты; свои генераторы добавляют через `Object.assign(GEN, {...})`. |
 | `js/app.js` | Всё поведение: роутинг, рендер экранов, сессии, проверка ответов, `Store`, озвучка. Подключается последним. |
 | `css/style.css` | Стили (iPad, касания). |
 | `sw.js` | Service worker: сначала сеть, без сети — кэш `CACHE`. |
@@ -18,7 +18,7 @@
 | `photos/` | Фото учебника, в `.gitignore`. |
 
 ## Порядок скриптов и глобальная область
-`svg.js → data.js → units/mates4.js → generators.js → units/va4.js → units/en1.js → units/cas4.js → app.js`
+`svg.js → data.js → units/mates4.js → generators.js → units/va4.js → units/en1.js → units/cas4.js → units/sci3.js → app.js`
 
 - `data.js` раньше юнитов: юниты вызывают `T()` и пишут в `UNITS`.
 - `mates4.js` может стоять до `generators.js`: темы ссылаются на генераторы **строкой** (`gens: ['triAngles']`), `GEN` читается только при запуске сессии.
@@ -54,7 +54,7 @@
 Устаревшие ссылки (`#/mates4`, `#/tema/…`, `#/practica/…` и т. д., массив `LEGACY`) ведут в `mates4` — не удалять: они могут быть сохранены на iPad.
 
 ## Прогресс: `Store`
-- Ключ `localStorage` — `U.storeKey` (`tema4-mates-v1`, `va4-v1`, `en1-v1`, `cas4-v1`). Менять нельзя без миграции.
+- Ключ `localStorage` — `U.storeKey` (`tema4-mates-v1`, `va4-v1`, `en1-v1`, `cas4-v1`, `sci3-v1`). Менять нельзя без миграции.
 - Форма данных: `{ topics: { <topicId>: { best, attempts, last } }, q: { <questionId>: { box, right, wrong, seen, last } }, sims: [{ date, correct, total, nota, trans }] }` (последние 20 пробных экзаменов).
 - Ключ задания: `q.id` у написанных вручную, `gen:<имяГенератора>` у сгенерированных. Переименовать генератор — значит потерять его статистику.
 - Ящики Лейтнера: верно → `box + 1` (макс. 5), ошибка → `box = 0`. Вес при выборке (`Store.weight`): не видел — 3, ошибка в ящике 0 — 7, иначе `[4, 3, 2, 1.2, 0.6, 0.4][box]`.

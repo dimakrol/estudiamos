@@ -1,5 +1,5 @@
 /* Service worker: primero la red (para tener siempre la última versión) y, sin conexión, la copia guardada. */
-const CACHE = 'estudiamos-v10';
+const CACHE = 'estudiamos-v11';
 const ASSETS = [
   './',
   './index.html',
@@ -11,6 +11,7 @@ const ASSETS = [
   './js/units/va4.js',
   './js/units/en1.js',
   './js/units/cas4.js',
+  './js/units/sci3.js',
   './js/app.js',
   './manifest.webmanifest',
   './icons/icon.svg',
